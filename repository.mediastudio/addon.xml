@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="repository.mediastudio" name="MEDIA Studio Repository" version="1.0.0" provider-name="MEDIA Studio">
+    <extension point="xbmc.addon.repository" name="MEDIA Studio Official Repository">
+        <dir>
+            <info compressed="false">https://bubiweb75.github.io/repository.mediastudio/repo/piers/addons.xml</info>
+            <checksum>https://bubiweb75.github.io/repository.mediastudio/repo/piers/addons.xml.md5</checksum>
+            <datadir zip="true">https://bubiweb75.github.io/repository.mediastudio/repo/piers/</datadir>
+        </dir>
+    </extension>
+    <extension point="xbmc.addon.metadata">
+        <summary lang="it_IT">Repository ufficiale MEDIA Studio per Kodi 22 (Piers)</summary>
+        <summary lang="en_GB">Official MEDIA Studio Repository for Kodi 22 (Piers)</summary>
+        <description lang="it_IT">Repository ufficiale per l'installazione e gli aggiornamenti automatici della skin MEDIA Studio su Kodi 22 (Piers). Gli aggiornamenti preservano tutte le personalizzazioni utente.</description>
+        <description lang="en_GB">Official repository for installing and automatically updating the MEDIA Studio skin on Kodi 22 (Piers). Updates preserve all user customizations.</description>
+        <platform>all</platform>
+        <license>GPL-2.0-or-later</license>
+        <source>https://github.com/bubiweb75/repository.mediastudio</source>
+        <website>https://bubiweb75.github.io/repository.mediastudio/</website>
+        <assets>
+            <icon>icon.png</icon>
+            <fanart>fanart.jpg</fanart>
+        </assets>
+    </extension>
+</addon>
