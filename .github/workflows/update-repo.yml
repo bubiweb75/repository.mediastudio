@@ -1,4 +1,4 @@
-name: Update Kodi Repository & Deploy Pages
+name: Update Kodi Repositories & Deploy Pages
 
 on:
   push:
@@ -6,8 +6,21 @@ on:
     paths:
       - 'repo/piers/**'
       - 'repository.mediastudio/**'
+      - 'beta/piers/**'
+      - 'repository.mediastudio.beta/**'
       - 'index.html'
+      - 'beta/index.html'
   workflow_dispatch:
+    inputs:
+      channel:
+        description: 'Channel to rebuild (all, stable, beta)'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - stable
+          - beta
 
 permissions:
   contents: write
@@ -30,43 +43,83 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Regenerate addons.xml and addons.xml.md5 from latest ZIPs
+      - name: Regenerate Stable and Beta addons.xml and MD5 checksums
+        env:
+          CHANNEL: ${{ inputs.channel || 'all' }}
         run: |
           python3 - <<'EOF'
-          import hashlib, os, xml.etree.ElementTree as ET, zipfile
+          import hashlib, os, re, xml.etree.ElementTree as ET, zipfile
 
-          piers = "repo/piers"
-          addons_entries = []
-          for addon_id in sorted(os.listdir(piers)):
-              adir = os.path.join(piers, addon_id)
-              if not os.path.isdir(adir):
-                  continue
-              zips = sorted(f for f in os.listdir(adir) if f.endswith(".zip"))
-              if not zips:
-                  continue
-              latest_zip = os.path.join(adir, zips[-1])
-              with zipfile.ZipFile(latest_zip, "r") as zf:
-                  raw = zf.read(f"{addon_id}/addon.xml").decode("utf-8")
-              lines = [l for l in raw.strip().splitlines() if not l.strip().startswith("<?xml")]
-              addons_entries.append("\n".join(lines))
+          def kodi_version_key(zip_name):
+              # Parse Kodi/Debian-style version (supports ~alpha/~beta/~rc < final)
+              m = re.search(r"-(\d+(?:\.\d+)*)(?:(~)([a-zA-Z]+)(\d*))?\.zip$", zip_name)
+              if not m:
+                  return ((0,), 0, "", 0, zip_name)
+              nums = tuple(int(x) for x in m.group(1).split("."))
+              if m.group(2) == "~":
+                  pre_tag = (m.group(3) or "").lower()
+                  pre_num = int(m.group(4) or 0)
+                  return (nums, 0, pre_tag, pre_num, zip_name)
+              return (nums, 1, "", 0, zip_name)
 
-          content = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<addons>\n' + "\n".join(addons_entries) + "\n</addons>\n"
-          ET.fromstring(content)
-          with open(os.path.join(piers, "addons.xml"), "w", encoding="utf-8", newline="\n") as f:
-              f.write(content)
-          md5 = hashlib.md5(content.encode("utf-8")).hexdigest()
-          with open(os.path.join(piers, "addons.xml.md5"), "w", encoding="utf-8", newline="\n") as f:
-              f.write(md5)
-          print(f"Validated addons.xml ({len(addons_entries)} addons), MD5={md5}")
+          def rebuild_channel(channel_name, piers_dir, allow_prerelease):
+              if not os.path.isdir(piers_dir):
+                  print(f"[{channel_name}] Skipping missing directory: {piers_dir}")
+                  return
+              addons_entries = []
+              for addon_id in sorted(os.listdir(piers_dir)):
+                  adir = os.path.join(piers_dir, addon_id)
+                  if not os.path.isdir(adir):
+                      continue
+                  zips = sorted(
+                      (f for f in os.listdir(adir) if f.endswith(".zip")),
+                      key=kodi_version_key,
+                  )
+                  if not zips:
+                      continue
+                  latest_zip = os.path.join(adir, zips[-1])
+                  with zipfile.ZipFile(latest_zip, "r") as zf:
+                      raw = zf.read(f"{addon_id}/addon.xml").decode("utf-8")
+                  root = ET.fromstring(raw)
+                  ver = root.attrib.get("version", "")
+                  if not allow_prerelease and ("~" in ver or "beta" in ver.lower() or "alpha" in ver.lower()):
+                      raise SystemExit(
+                          f"SAFETY BLOCK: prerelease {addon_id} {ver} found in STABLE channel ({piers_dir})!"
+                      )
+                  lines = [l for l in raw.strip().splitlines() if not l.strip().startswith("<?xml")]
+                  addons_entries.append("\n".join(lines))
+
+              content = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<addons>\n' + "\n".join(addons_entries) + "\n</addons>\n"
+              ET.fromstring(content)
+              addons_path = os.path.join(piers_dir, "addons.xml")
+              md5_path = os.path.join(piers_dir, "addons.xml.md5")
+              with open(addons_path, "w", encoding="utf-8", newline="\n") as f:
+                  f.write(content)
+              md5 = hashlib.md5(content.encode("utf-8")).hexdigest()
+              with open(md5_path, "w", encoding="utf-8", newline="\n") as f:
+                  f.write(md5)
+              print(f"[{channel_name}] Validated {addons_path} ({len(addons_entries)} addons), MD5={md5}")
+
+          channel = os.environ.get("CHANNEL", "all")
+          if channel in ("all", "stable"):
+              rebuild_channel("stable", "repo/piers", allow_prerelease=False)
+          if channel in ("all", "beta"):
+              rebuild_channel("beta", "beta/piers", allow_prerelease=True)
           EOF
 
-      - name: Commit updated index if changed
+      - name: Commit updated indices if changed
         run: |
-          if ! git diff --quiet repo/piers/addons.xml repo/piers/addons.xml.md5; then
+          CHANGED=0
+          for p in repo/piers/addons.xml repo/piers/addons.xml.md5 beta/piers/addons.xml beta/piers/addons.xml.md5; do
+            if [ -f "$p" ] && ! git diff --quiet "$p"; then
+              git add "$p"
+              CHANGED=1
+            fi
+          done
+          if [ "$CHANGED" -eq 1 ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add repo/piers/addons.xml repo/piers/addons.xml.md5
-            git commit -m "chore(repo): regenerate Piers addons.xml and MD5 checksum"
+            git commit -m "chore(repo): regenerate Piers addons.xml and MD5 checksums"
             git push
           fi
 

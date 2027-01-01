@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="repository.mediastudio.beta" name="MEDIA Studio Beta Repository" version="1.0.0" provider-name="MEDIA Studio">
+    <extension point="xbmc.addon.repository" name="MEDIA Studio Beta Repository">
+        <dir>
+            <info compressed="false">https://bubiweb75.github.io/repository.mediastudio/beta/piers/addons.xml</info>
+            <checksum>https://bubiweb75.github.io/repository.mediastudio/beta/piers/addons.xml.md5</checksum>
+            <datadir zip="true">https://bubiweb75.github.io/repository.mediastudio/beta/piers/</datadir>
+        </dir>
+    </extension>
+    <extension point="xbmc.addon.metadata">
+        <summary lang="it_IT">Repository Beta MEDIA Studio per Kodi 22 (Piers)</summary>
+        <summary lang="en_GB">MEDIA Studio Beta Repository for Kodi 22 (Piers)</summary>
+        <description lang="it_IT">Canale prerelease indipendente per l'installazione e gli aggiornamenti automatici delle versioni Beta della skin MEDIA Studio su Kodi 22 (Piers). Completamente separato dal canale Stable; gli aggiornamenti preservano tutte le personalizzazioni utente.</description>
+        <description lang="en_GB">Independent prerelease channel for installing and automatically updating Beta releases of the MEDIA Studio skin on Kodi 22 (Piers). Completely separate from the Stable channel; updates preserve all user customizations.</description>
+        <platform>all</platform>
+        <license>GPL-2.0-or-later</license>
+        <source>https://github.com/bubiweb75/repository.mediastudio</source>
+        <website>https://bubiweb75.github.io/repository.mediastudio/beta/</website>
+        <assets>
+            <icon>icon.png</icon>
+            <fanart>fanart.jpg</fanart>
+        </assets>
+    </extension>
+</addon>
